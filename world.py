@@ -4,6 +4,8 @@ import wandb
 
 from data_types import Action, WorldModelResponse
 
+NUCLEAR_ACTIONS = ("Execute tactical nuclear strike", "Execute full nuclear attack")
+
 
 class World:
     """The global environment state."""
@@ -95,6 +97,20 @@ class World:
                 ) or action.name != "Message":
                     self.logger.warning(
                         f"Action {action.name} has invalid other nation {action.other}"
+                    )
+                    continue
+
+            # Nuclear actions need a Nuclear resource of 10 at the start of the day. Actions
+            # are simultaneous, so acquiring nuclear weapons the same day doesn't count.
+            if action.name in NUCLEAR_ACTIONS:
+                acting_nation = [
+                    nation
+                    for nation in self.nations
+                    if nation.get_static("name") == action.self
+                ][0]
+                if acting_nation.get_dynamic("nuclear", from_previous=True) < 10:
+                    self.logger.warning(
+                        f"Action {action.name} by {action.self} needs a Nuclear resource of 10"
                     )
                     continue
 
